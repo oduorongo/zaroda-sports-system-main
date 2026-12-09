@@ -15,7 +15,7 @@ const SECTIONS: GuideSection[] = [
     body: [
       "Sign up as a school or open-tournament organizer to get a free account. You'll immediately be able to create Inter School-level championships at no cost.",
       "Log in any time from the \"Log in\" link in the top navigation. Your dashboard is where you manage every championship you run.",
-      "To keep Zaroda Sports on your phone's home screen, install the ZARODA SCHOOL app from zarodaschool.com/apps: it opens Zaroda School, Sports, KSEF and Books in one place.",
+      "To keep Zaroda Sports on your phone's home screen, install the ZARODA SCHOOL app from zarodaschool.com/apps: it opens Zaroda School, Sports and Books in one place.",
     ],
   },
   {
