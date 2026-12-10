@@ -13,7 +13,7 @@ export const CATEGORY_LABELS: Record<GameCategory, string> = {
 };
 
 export const WHEN_OPTIONS = [
-  { value: "current", label: "On now and coming up" },
+  { value: "current", label: "Now & upcoming" },
   { value: "ongoing", label: "On now" },
   { value: "upcoming", label: "Coming up" },
   { value: "past", label: "Finished" },

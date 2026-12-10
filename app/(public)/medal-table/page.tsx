@@ -4,7 +4,6 @@ import * as React from "react";
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { Medal } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LaneChip } from "@/components/ui/lane-chip";
@@ -12,11 +11,7 @@ import { FinishLineRule } from "@/components/ui/finish-line-rule";
 import { PanelErrorBoundary } from "@/components/error-boundary";
 import { ResultsActions } from "@/components/championship/results-actions";
 import { apiGet } from "@/lib/api-client";
-
-interface ChampionshipOption {
-  id: string;
-  name: string;
-}
+import { ChampionshipPicker } from "@/components/championship-picker";
 
 interface MedalRow {
   entityId: string;
@@ -29,42 +24,25 @@ interface MedalRow {
 }
 
 function MedalTableExplorer() {
-  const [championshipId, setChampionshipId] = React.useState<string>("");
+  return <ChampionshipPicker>{(c) => <MedalTable key={c.id} championshipId={c.id} championshipName={c.name} />}</ChampionshipPicker>;
+}
 
-  const { data: championships } = useQuery({
-    queryKey: ["championships-public"],
-    queryFn: () => apiGet<{ championships: ChampionshipOption[] }>("/api/championships"),
-  });
-
+function MedalTable({ championshipId, championshipName }: { championshipId: string; championshipName: string }) {
   const { data, isLoading } = useQuery({
     queryKey: ["medal-table", championshipId],
     queryFn: () => apiGet<{ medalTable: MedalRow[] }>(`/api/medal-table?championshipId=${championshipId}`),
     enabled: !!championshipId,
   });
-  const selected = (championships?.championships ?? []).find((c) => c.id === championshipId);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Select value={championshipId} onValueChange={setChampionshipId}>
-          <SelectTrigger className="w-72">
-            <SelectValue placeholder="Choose a championship" />
-          </SelectTrigger>
-          <SelectContent>
-            {(championships?.championships ?? []).map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {selected && <ResultsActions championshipId={selected.id} championshipName={selected.name} />}
+      <div className="flex justify-end">
+        <ResultsActions championshipId={championshipId} championshipName={championshipName} />
       </div>
 
-      {!championshipId && <p className="text-muted">Select a championship to view its medal table.</p>}
-      {championshipId && isLoading && <p className="text-muted">Loading medal table...</p>}
+      {isLoading && <p className="text-muted">Loading medal table...</p>}
 
-      {championshipId && !isLoading && (
+      {!isLoading && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
