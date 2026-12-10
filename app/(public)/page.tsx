@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, Medal, Timer, ShieldCheck, ArrowRight, Users, MapPin, Calendar } from "lucide-react";
+import { Trophy, Medal, Timer, ShieldCheck, ArrowRight, Users, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { ChampionshipCard } from "@/components/championship-card";
 import { TestimonialsSection } from "@/components/testimonials-section";
 import { prisma } from "@/lib/prisma";
 import { championshipsRunByTenant } from "@/lib/testimonials";
-import { formatDate, todayUtcRange, LEVEL_LABELS } from "@/lib/utils";
+import { todayUtcRange } from "@/lib/utils";
 
 export const revalidate = 60;
+
+// Countywide, many championships run at once: the home page shows a few and links to the search.
+const HOME_LIST = 6;
+// The proof line under the hero only appears once the numbers say something.
+const PROOF_MIN = 10;
 
 export const metadata: Metadata = {
   title: "Zaroda Sports Management System | Championship & Athletics Management for Kenyan Schools",
@@ -40,18 +46,25 @@ const ORGANIZATION_JSON_LD = {
 
 export default async function LandingPage() {
   const { startOfTodayUtc, startOfTomorrowUtc } = todayUtcRange();
-  const [ongoingChampionships, upcomingChampionships, featuredTestimonials] = await Promise.all([
+  const ongoingWhere = { isPublished: true, startDate: { lt: startOfTomorrowUtc }, endDate: { gte: startOfTodayUtc } };
+  const upcomingWhere = { isPublished: true, startDate: { gte: startOfTomorrowUtc } };
+  const [ongoingChampionships, upcomingChampionships, ongoingCount, upcomingCount, publishedCount, counties, featuredTestimonials] = await Promise.all([
     prisma.championship.findMany({
-      where: { isPublished: true, startDate: { lt: startOfTomorrowUtc }, endDate: { gte: startOfTodayUtc } },
+      where: ongoingWhere,
       orderBy: { startDate: "asc" },
+      take: HOME_LIST,
       include: { tenant: { select: { organizationName: true } } },
     }),
     prisma.championship.findMany({
-      where: { isPublished: true, startDate: { gte: startOfTomorrowUtc } },
+      where: upcomingWhere,
       orderBy: { startDate: "asc" },
-      take: 6,
+      take: HOME_LIST,
       include: { tenant: { select: { organizationName: true } } },
     }),
+    prisma.championship.count({ where: ongoingWhere }),
+    prisma.championship.count({ where: upcomingWhere }),
+    prisma.championship.count({ where: { isPublished: true } }),
+    prisma.championship.groupBy({ by: ["county"], where: { isPublished: true } }),
     // Only ones the author agreed to have used publicly AND the super admin
     // has featured - see app/admin/testimonials.
     prisma.testimonial.findMany({
@@ -100,32 +113,39 @@ export default async function LandingPage() {
           <span className="rounded-full border border-white/30 bg-white/15 px-4 py-1 text-sm font-medium text-white backdrop-blur-xs">
             Built for Kenyan school &amp; open championships
           </span>
-          <h1 className="max-w-3xl font-heading text-4xl font-extrabold tracking-wide drop-shadow-[0_2px_16px_rgba(6,15,46,0.9)] sm:text-6xl">
-            <span className="text-gold">RUN YOUR CHAMPIONSHIP LIKE A PRO</span>{" "}
-            <span className="text-white">- from team registration to final champions digitally</span>
+          <h1 className="max-w-3xl font-heading text-4xl font-extrabold leading-tight text-white drop-shadow-[0_2px_16px_rgba(6,15,46,0.9)] sm:text-6xl">
+            <span className="text-gold">Run your championship</span> from registration to final standings
           </h1>
           <p className="max-w-2xl text-lg text-white/90 drop-shadow-[0_2px_10px_rgba(6,15,46,0.9)]">
-            Zaroda Sports Management System is your ultimate championship manager, handling team registration,
-            call-room check-ins, live result capture for table standings, and team progression and rankings
-            automatically for ball games, athletics, and other competitions.
+            Register teams, check athletes in at the call room and capture results live. Standings, progression and
+            rankings update automatically for ball games, athletics and more.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Button size="lg" asChild>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button size="lg" asChild className="bg-gold text-navy hover:bg-gold/90">
               <Link href="/signup">
-                Start free with Inter School <ArrowRight className="h-4 w-4" />
+                Create a free account <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button size="lg" variant="secondary" asChild>
-              <Link href="/pricing">See Essential pricing</Link>
+            <Button size="lg" variant="outline" asChild className="border-white/70 bg-transparent text-white hover:bg-white/10">
+              <Link href="/pricing">See pricing</Link>
             </Button>
           </div>
-          <Image
-            src="/images/logo.png"
-            alt="Zaroda Sports Management System"
-            width={216}
-            height={144}
-            className="mt-4 h-20 w-auto drop-shadow-[0_2px_16px_rgba(6,15,46,0.9)]"
-          />
+          <form action="/championships" method="get" className="mt-2 flex w-full max-w-xl gap-2" role="search">
+            <Input
+              name="q"
+              placeholder="Find a championship, school or zone"
+              aria-label="Find a championship"
+              className="h-11 border-white/40 bg-white/95 text-navy placeholder:text-slate-500"
+            />
+            <Button type="submit" size="lg" className="h-11 shrink-0 px-4" aria-label="Search">
+              <Search className="h-4 w-4" />
+            </Button>
+          </form>
+          {publishedCount >= PROOF_MIN && (
+            <p className="text-sm font-medium text-white/80">
+              {publishedCount.toLocaleString("en-KE")} championships run on Zaroda Sports across {counties.length} {counties.length === 1 ? "county" : "counties"}
+            </p>
+          )}
         </div>
       </section>
 
@@ -138,28 +158,10 @@ export default async function LandingPage() {
             </p>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {ongoingChampionships.map((c) => (
-                <Link key={c.id} href={`/championship/${c.id}`}>
-                  <Card className="h-full border-2 border-primary/40 transition-colors hover:border-primary">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <Badge variant="secondary">{LEVEL_LABELS[c.level]}</Badge>
-                        <Badge variant="outline">{c.schoolLevel.replace("_", " ")}</Badge>
-                      </div>
-                      <CardTitle className="mt-2 font-extrabold">{c.name}</CardTitle>
-                      <CardDescription className="font-semibold">{c.tenant.organizationName}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm font-medium text-foreground">
-                      <p className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4" /> {c.location}, {c.county}
-                      </p>
-                      <p className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4" /> {formatDate(c.startDate)} - {formatDate(c.endDate)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </Link>
+                <ChampionshipCard key={c.id} c={c} live />
               ))}
             </div>
+            <SeeAll count={ongoingCount} shown={ongoingChampionships.length} href="/championships?when=ongoing" />
           </div>
         </section>
       )}
@@ -173,28 +175,10 @@ export default async function LandingPage() {
             </p>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {upcomingChampionships.map((c) => (
-                <Link key={c.id} href={`/championship/${c.id}`}>
-                  <Card className="h-full border-2 border-accent/40 transition-colors hover:border-accent">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <Badge variant="secondary">{LEVEL_LABELS[c.level]}</Badge>
-                        <Badge variant="outline">{c.schoolLevel.replace("_", " ")}</Badge>
-                      </div>
-                      <CardTitle className="mt-2 font-extrabold">{c.name}</CardTitle>
-                      <CardDescription className="font-semibold">{c.tenant.organizationName}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-2 text-sm font-medium text-foreground">
-                      <p className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4" /> {c.location}, {c.county}
-                      </p>
-                      <p className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4" /> {formatDate(c.startDate)} - {formatDate(c.endDate)}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </Link>
+                <ChampionshipCard key={c.id} c={c} />
               ))}
             </div>
+            <SeeAll count={upcomingCount} shown={upcomingChampionships.length} href="/championships?when=upcoming" />
           </div>
         </section>
       )}
@@ -245,6 +229,16 @@ export default async function LandingPage() {
           </Button>
         </div>
       </section>
+    </div>
+  );
+}
+
+function SeeAll({ count, shown, href }: { count: number; shown: number; href: string }) {
+  return (
+    <div className="mt-8 text-center">
+      <Button variant="outline" asChild>
+        <Link href={href}>{count > shown ? `See all ${count.toLocaleString("en-KE")} and search` : "Search all championships"}</Link>
+      </Button>
     </div>
   );
 }

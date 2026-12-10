@@ -14,6 +14,7 @@ const ZARODA_SCHOOL_URL = "https://zarodasolutions.app/";
 const ZARODABOOKS_URL = "https://zarodabooks.com/";
 
 const NAV_LINKS = [
+  { href: "/championships", label: "Championships" },
   { href: "/category/athletics", label: "Athletics" },
   { href: "/category/ball_games", label: "Ball Games" },
   { href: "/rankings", label: "Rankings" },
