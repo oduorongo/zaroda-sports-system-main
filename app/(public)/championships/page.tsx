@@ -45,6 +45,13 @@ export default async function ChampionshipsPage({ searchParams }: { searchParams
   const { startOfTodayUtc, startOfTomorrowUtc } = todayUtcRange();
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = !!(f.q || f.county || f.level || f.schoolLevel || f.category || f.when !== "current");
+  const active: [string, Partial<typeof f>][] = [];
+  if (f.q) active.push([`"${f.q}"`, { q: "" }]);
+  if (f.county) active.push([f.county, { county: "" }]);
+  if (f.level) active.push([LEVEL_LABELS[f.level], { level: "" }]);
+  if (f.schoolLevel) active.push([SCHOOL_LEVELS.find((l) => l.value === f.schoolLevel)?.label ?? f.schoolLevel, { schoolLevel: "" }]);
+  if (f.category) active.push([CATEGORY_LABELS[f.category], { category: "" }]);
+  if (f.when !== "all") active.push([WHEN_OPTIONS.find((w) => w.value === f.when)?.label ?? f.when, { when: "all" }]);
 
   return (
     <div className="container py-10">
@@ -117,10 +124,15 @@ export default async function ChampionshipsPage({ searchParams }: { searchParams
         {total === 0 ? "No championships match." : `${total.toLocaleString("en-KE")} championship${total === 1 ? "" : "s"}`}
         {total > PAGE_SIZE ? ` · page ${f.page} of ${pages}` : ""}
       </p>
-      {total === 0 && (
-        <p className="mt-1 text-sm text-muted">
-          Try fewer words, another county, or <Link href={searchHref(f, { when: "all" })} className="text-primary hover:underline">any time</Link>.
-        </p>
+      {total === 0 && filtered && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">Remove a filter:</span>
+          {active.map(([label, change]) => (
+            <Link key={label} href={searchHref(f, change)} className="rounded-full border border-border bg-surface px-3 py-1 font-semibold text-foreground hover:border-primary">
+              {label} ✕
+            </Link>
+          ))}
+        </div>
       )}
 
       <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

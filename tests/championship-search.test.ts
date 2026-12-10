@@ -31,7 +31,7 @@ describe("championshipWhere", () => {
 
   it("needs every search word to match somewhere", () => {
     const and = championshipWhere(parseFilters({ q: "oruba athletics", county: "Migori" }), NOW).AND as unknown[];
-    expect(and).toContainEqual({ county: "Migori" });
+    expect(and).toContainEqual({ county: { contains: "Migori", mode: "insensitive" } });
     expect(and.filter((c) => typeof c === "object" && c && "OR" in c)).toHaveLength(2);
   });
 });

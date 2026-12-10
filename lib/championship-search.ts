@@ -55,7 +55,8 @@ export function parseFilters(params: Record<string, string | string[] | undefine
 export function championshipWhere(f: ChampionshipFilters, now = new Date()): Prisma.ChampionshipWhereInput {
   const { startOfTodayUtc, startOfTomorrowUtc } = todayUtcRange(now);
   const and: Prisma.ChampionshipWhereInput[] = [{ isPublished: true }];
-  if (f.county) and.push({ county: f.county });
+  // County is typed by hand when a championship is made: "MIGORI" and "Migori County" must still match.
+  if (f.county) and.push({ county: { contains: f.county, mode: "insensitive" } });
   if (f.level) and.push({ level: f.level });
   if (f.schoolLevel) and.push({ schoolLevel: f.schoolLevel });
   if (f.category) and.push({ category: f.category });
