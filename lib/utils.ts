@@ -68,8 +68,7 @@ export function formatDate(date: Date | string): string {
  * `startDate < startOfTomorrowUtc && endDate >= startOfTodayUtc` instead, so
  * "today" (in UTC) falling anywhere within [startDate, endDate] counts.
  */
-export function todayUtcRange(): { startOfTodayUtc: Date; startOfTomorrowUtc: Date } {
-  const now = new Date();
+export function todayUtcRange(now = new Date()): { startOfTodayUtc: Date; startOfTomorrowUtc: Date } {
   const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const startOfTomorrowUtc = new Date(startOfTodayUtc.getTime() + 24 * 60 * 60 * 1000);
   return { startOfTodayUtc, startOfTomorrowUtc };
